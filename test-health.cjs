@@ -10,10 +10,10 @@ function loadHealth(source){
 }
 
 const rh=['run_number','date','distance_km','duration','challenge_eligible','activity_type','fastest_5k_time'];
-const nh=['Date','Calories (kcal)','Protein (g)','Carbohydrates (g)','Fat (g)','Fluids (ml)'];
+const nh=['Date','Calories (kcal)','Protein (g)','Carbohydrates (g)','Fat (g)','Fluids (ml)','Other fluids (ml)'];
 const th=['Metric','Target','Unit'];
 const runs=[rh,['1','2026-01-01','5.1','30:00','TRUE','Running','29:30'],['2','01/01/2026','5','40:00','TRUE','Hockey',''],['3','2026-01-02','5','31:00','FALSE','Running','']];
-const nutrition=[nh,['01/01/2026','1000','70','100','30','500']];
+const nutrition=[nh,['01/01/2026','1000','70','100','30','500','250'],['2026-01-02','0','','0','0','0','0']];
 const targets=[th,['Calories','2600','kcal']];
 
 for(const sourceName of ['health.js','staging-health.js']){
@@ -24,6 +24,11 @@ for(const sourceName of ['health.js','staging-health.js']){
   assert.equal(model.best,1770);
   assert.equal(model.todayRuns.length,2);
   assert.equal(model.nutrition['Protein (g)'],'70');
+  assert.equal(model.nutrition['Other fluids (ml)'],'250');
+  const zeroDay=api.parse(runs,nutrition,targets,'2026-01-02').nutrition;
+  assert.equal(zeroDay['Calories (kcal)'],'0');
+  assert.equal(zeroDay['Protein (g)'],'');
+  assert.equal(zeroDay['Other fluids (ml)'],'0');
   assert.equal(model.targets.Calories,2600);
   assert.equal(api.parse(runs,[nh],targets,'2026-01-01').nutrition,null);
   assert.throws(()=>api.parse([['wrong']],nutrition,targets,'2026-01-01'),/headers/);
@@ -46,7 +51,8 @@ new vm.Script(enhancements);
 assert.ok(stage.includes("localStorage.getItem('df-staging-v1')"));
 assert.ok(health.includes('https://www.googleapis.com/auth/spreadsheets.readonly'));
 assert.ok(health.includes("'Daily Foundations – Running Database'!A:P"));
-assert.ok(health.includes("'Daily Totals'!A:I"));
+assert.ok(health.includes("'Daily Totals'!A:J"));
+assert.ok(health.includes("'Other fluids (ml)'"));
 assert.ok(health.includes("'Daily Targets'!A:C"));
 assert.ok(!/method\s*:\s*['\"](?:POST|PUT|PATCH|DELETE)/i.test(health));
 assert.ok(/Date\.now\(\)>=expires/.test(health));
@@ -58,6 +64,9 @@ assert.ok(enhancements.includes('function toleranceFraction'));
 assert.ok(enhancements.includes('function ratioFraction'));
 const tolerance=vm.runInNewContext('('+enhancements.match(/function toleranceFraction\([^}]+\}/)[0]+')');
 const ratio=vm.runInNewContext('('+enhancements.match(/function ratioFraction\([^}]+\}/)[0]+')');
+const numberValue=vm.runInNewContext('('+enhancements.match(/const numberValue=([^;]+);/)[1]+')');
+assert.equal(numberValue(''),null);
+assert.equal(numberValue('0'),0);
 assert.equal(tolerance(2600,2600),1);
 assert.equal(tolerance(2340,2600),1);
 assert.equal(tolerance(1300,2600),0);
