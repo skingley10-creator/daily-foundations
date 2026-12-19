@@ -1,0 +1,61 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+
+function loadHealth(source){
+  const context={window:{},setInterval:()=>{},Intl,Date,localStorage:{getItem:()=>null}};
+  vm.createContext(context);
+  vm.runInContext(source,context);
+  return context.window.dfHealth;
+}
+
+const rh=['run_number','date','distance_km','duration','challenge_eligible','activity_type','fastest_5k_time'];
+const nh=['Date','Calories (kcal)','Protein (g)','Carbohydrates (g)','Fat (g)','Fluids (ml)'];
+const th=['Metric','Target','Unit'];
+const runs=[rh,['1','2026-01-01','5.1','30:00','TRUE','Running','29:30'],['2','01/01/2026','5','40:00','TRUE','Hockey',''],['3','2026-01-02','5','31:00','FALSE','Running','']];
+const nutrition=[nh,['01/01/2026','1000','70','100','30','500']];
+const targets=[th,['Calories','2600','kcal']];
+
+for(const sourceName of ['health.js','staging-health.js']){
+  const api=loadHealth(fs.readFileSync(sourceName,'utf8'));
+  const model=api.parse(runs,nutrition,targets,'2026-01-01');
+  assert.equal(model.eligible,2);
+  assert.equal(model.distance,10.1);
+  assert.equal(model.best,1770);
+  assert.equal(model.todayRuns.length,2);
+  assert.equal(model.nutrition['Protein (g)'],'70');
+  assert.equal(model.targets.Calories,2600);
+  assert.equal(api.parse(runs,[nh],targets,'2026-01-01').nutrition,null);
+  assert.throws(()=>api.parse([['wrong']],nutrition,targets,'2026-01-01'),/headers/);
+  if(sourceName==='staging-health.js'){
+    assert.throws(()=>api.parse([rh,runs[1],runs[1]],nutrition,targets,'2026-01-01'),/Duplicate running activity/);
+    assert.throws(()=>api.parse(runs,[...nutrition,nutrition[1]],targets,'2026-01-01'),/Duplicate daily nutrition/);
+  }
+}
+
+const html=fs.readFileSync('index.html','utf8');
+for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(match[1]);
+assert.ok(html.includes("localStorage.getItem('df-v1')"));
+assert.ok(html.includes('10:40'));
+
+const stage=fs.readFileSync('staging-index.html','utf8');
+const health=fs.readFileSync('staging-health.js','utf8');
+const enhancements=fs.readFileSync('staging-enhancements.js','utf8');
+for(const match of stage.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(match[1]);
+new vm.Script(enhancements);
+assert.ok(stage.includes("localStorage.getItem('df-staging-v1')"));
+assert.ok(health.includes('https://www.googleapis.com/auth/spreadsheets.readonly'));
+assert.ok(health.includes("'Daily Foundations – Running Database'!A:P"));
+assert.ok(health.includes("'Daily Totals'!A:I"));
+assert.ok(health.includes("'Daily Targets'!A:C"));
+assert.ok(!/method\s*:\s*['\"](?:POST|PUT|PATCH|DELETE)/i.test(health));
+assert.ok(/Date\.now\(\)>=expires/.test(health));
+assert.ok(health.includes('Duplicate daily nutrition totals'));
+assert.ok(health.includes('token=\'\';expires=0;model=null'));
+assert.ok(!/localStorage\.setItem\([^,]*(token|access)/i.test(health));
+for(const source of [stage,health,enhancements])assert.ok(!/docs\.google\.com\/spreadsheets\/d\//.test(source));
+assert.ok(enhancements.includes('function toleranceFraction'));
+assert.ok(enhancements.includes('function ratioFraction'));
+assert.ok(enhancements.includes('Scheduled rest day'));
+assert.ok(enhancements.includes('exercise-demo'));
+console.log('Parser, duplicate detection, date formats, staging namespace, read-only scope, expiry, and privacy checks passed');
