@@ -45,19 +45,25 @@ assert.equal(zeroDay['Calories (kcal)'],'0');
 assert.equal(zeroDay['Protein (g)'],'');
 assert.equal(zeroDay['Fat (g)'],'0');
 assert.equal(api.parse(runs,nutrition,'2026-03-01').nutrition,null);
-assert.throws(()=>api.parse(runs,[
+const wrongHeaders=api.parse(runs,[
   [['Date','Calories (kcal)','Protein (g)'],['2026-01-01','100','20']],
   [['Wrong','Fibre (g)'],['1','2']],
   [['Last updated'],['today']]
-],'2026-01-01'),/headers/);
-assert.throws(()=>api.parse(runs,[
+],'2026-01-01');
+assert.equal(wrongHeaders.runs.length,3);
+assert.equal(wrongHeaders.nutrition,null);
+assert.match(wrongHeaders.nutritionError,/headers/);
+const duplicateTotals=api.parse(runs,[
   [['Date','Calories (kcal)','Protein (g)'],['2026-01-01','100','20'],['01/01/2026','200','30']],
   [['Fat (g)','Fibre (g)'],['1','2'],['3','4']],
   [['Last updated'],['today'],['today']]
-],'2026-01-01'),/Duplicate daily nutrition/);
+],'2026-01-01');
+assert.equal(duplicateTotals.runs.length,3);
+assert.equal(duplicateTotals.nutrition,null);
+assert.match(duplicateTotals.nutritionError,/Duplicate daily nutrition/);
 
 assert.ok(stage.includes("localStorage.getItem('df-staging-v1')"));
-assert.ok(stage.includes('health.js?v=df010-5'));
+assert.ok(stage.includes('health.js?v=df010-6'));
 assert.ok(stage.includes('enhancements.js?v=df010-5'));
 assert.ok(health.includes('https://www.googleapis.com/auth/spreadsheets.readonly'));
 assert.ok(health.includes("'Daily Foundations – Running Database'!A:P"));
@@ -65,6 +71,9 @@ for(const range of ["'Daily Totals'!A:C","'Daily Totals'!D:E","'Daily Totals'!F:
 for(const excluded of ["'Daily Totals'!A:J","'Daily Totals'!E:F","'Daily Totals'!H:H","'Daily Targets'!A:C","Other fluids (ml)","Fluids (ml)","Carbohydrates (g)"])assert.equal(health.includes(excluded),false);
 assert.ok(health.includes("'Last updated'"));
 assert.ok(health.includes('Nutrition update time unavailable'));
+assert.ok(health.includes('Promise.allSettled'));
+assert.ok(health.includes('Running refreshed; nutrition unavailable'));
+assert.ok(health.includes('Nutrition source unavailable. Check the Sheet setting in Settings.'));
 assert.ok(!/method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)/i.test(health));
 assert.ok(/Date\.now\(\)>=expires/.test(health));
 assert.ok(health.includes('Duplicate daily nutrition totals'));
