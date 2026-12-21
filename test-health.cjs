@@ -13,9 +13,10 @@ function loadHealth(source){
 const rh=['run_number','date','distance_km','duration','challenge_eligible','activity_type','fastest_5k_time'];
 const runs=[rh,['1','2026-01-01','5.1','30:00','TRUE','Running','29:30'],['2','01/01/2026','5','40:00','TRUE','Hockey',''],['3','2026-01-02','5','31:00','FALSE','Running','']];
 const nutrition=[
-  [['Date','Calories (kcal)','Protein (g)'],['01/01/2026','1000','70'],['2026-01-02','0','']],
-  [['Fat (g)','Fibre (g)'],['30','8'],['0','']],
-  [['Last updated'],['2026-01-01 20:15'],['']]
+  [['Date'],['01/01/2026'],['2026-01-02']],
+  [['Calories (kcal)'],['1000'],['0']],
+  [['Fat (g)'],['30'],['0']],
+  [['Protein (g)'],['70'],['']]
 ];
 
 const root=__dirname;
@@ -35,8 +36,8 @@ assert.equal(model.best,1770);
 assert.equal(model.todayRuns.length,2);
 assert.equal(model.nutrition['Protein (g)'],'70');
 assert.equal(model.nutrition['Fat (g)'],'30');
-assert.equal(model.nutrition['Fibre (g)'],'8');
-assert.equal(model.nutrition['Last updated'],'2026-01-01 20:15');
+assert.equal(model.nutrition['Fibre (g)'],'');
+assert.equal(model.nutrition['Last updated'],'');
 assert.equal(Object.hasOwn(model.nutrition,'Carbohydrates (g)'),false);
 assert.equal(Object.hasOwn(model.nutrition,'Other fluids (ml)'),false);
 assert.equal(Object.hasOwn(model.nutrition,'Fluids (ml)'),false);
@@ -46,30 +47,31 @@ assert.equal(zeroDay['Protein (g)'],'');
 assert.equal(zeroDay['Fat (g)'],'0');
 assert.equal(api.parse(runs,nutrition,'2026-03-01').nutrition,null);
 const wrongHeaders=api.parse(runs,[
-  [['Date','Calories (kcal)','Protein (g)'],['2026-01-01','100','20']],
-  [['Wrong','Fibre (g)'],['1','2']],
-  [['Last updated'],['today']]
+  [['Date'],['2026-01-01']],
+  [['Wrong'],['1']],
+  [['Fat (g)'],['2']],
+  [['Protein (g)'],['20']]
 ],'2026-01-01');
 assert.equal(wrongHeaders.runs.length,3);
 assert.equal(wrongHeaders.nutrition,null);
 assert.match(wrongHeaders.nutritionError,/headers/);
 const duplicateTotals=api.parse(runs,[
-  [['Date','Calories (kcal)','Protein (g)'],['2026-01-01','100','20'],['01/01/2026','200','30']],
-  [['Fat (g)','Fibre (g)'],['1','2'],['3','4']],
-  [['Last updated'],['today'],['today']]
+  [['Date'],['2026-01-01'],['01/01/2026']],
+  [['Calories (kcal)'],['100'],['200']],
+  [['Fat (g)'],['1'],['3']],
+  [['Protein (g)'],['20'],['30']]
 ],'2026-01-01');
 assert.equal(duplicateTotals.runs.length,3);
 assert.equal(duplicateTotals.nutrition,null);
 assert.match(duplicateTotals.nutritionError,/Duplicate daily nutrition/);
 
 assert.ok(stage.includes("localStorage.getItem('df-staging-v1')"));
-assert.ok(stage.includes('health.js?v=df010-6'));
+assert.ok(stage.includes('health.js?v=df010-7'));
 assert.ok(stage.includes('enhancements.js?v=df010-5'));
 assert.ok(health.includes('https://www.googleapis.com/auth/spreadsheets.readonly'));
 assert.ok(health.includes("'Daily Foundations – Running Database'!A:P"));
-for(const range of ["'Daily Totals'!A:C","'Daily Totals'!D:E","'Daily Totals'!F:F"])assert.ok(health.includes(range));
-for(const excluded of ["'Daily Totals'!A:J","'Daily Totals'!E:F","'Daily Totals'!H:H","'Daily Targets'!A:C","Other fluids (ml)","Fluids (ml)","Carbohydrates (g)"])assert.equal(health.includes(excluded),false);
-assert.ok(health.includes("'Last updated'"));
+for(const range of ["'Daily Totals'!A:A","'Daily Totals'!B:B","'Daily Totals'!H:H","'Daily Totals'!K:K"])assert.ok(health.includes(range));
+for(const excluded of ["'Daily Totals'!A:Z","'Daily Totals'!C:C","'Daily Totals'!D:D","'Daily Totals'!E:E","'Daily Totals'!F:F","'Daily Totals'!G:G","'Daily Totals'!I:I","'Daily Totals'!J:J","'Daily Totals'!L:L","'Daily Totals'!M:M","'Daily Totals'!N:N","Other fluids (ml)","Fluids (ml)","Carbohydrates (g)"])assert.equal(health.includes(excluded),false);
 assert.ok(health.includes('Nutrition update time unavailable'));
 assert.ok(health.includes('Promise.allSettled'));
 assert.ok(health.includes('Running refreshed; nutrition unavailable'));
