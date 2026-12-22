@@ -66,7 +66,7 @@ assert.equal(duplicateTotals.nutrition,null);
 assert.match(duplicateTotals.nutritionError,/Duplicate daily nutrition/);
 
 assert.ok(stage.includes("localStorage.getItem('df-staging-v1')"));
-assert.ok(stage.includes('health.js?v=df010-7'));
+assert.ok(stage.includes('health.js?v=df010-8'));
 assert.ok(stage.includes('enhancements.js?v=df010-5'));
 assert.ok(health.includes('https://www.googleapis.com/auth/spreadsheets.readonly'));
 assert.ok(health.includes("'Daily Foundations – Running Database'!A:P"));
@@ -74,8 +74,8 @@ for(const range of ["'Daily Totals'!A:A","'Daily Totals'!B:B","'Daily Totals'!H:
 for(const excluded of ["'Daily Totals'!A:Z","'Daily Totals'!C:C","'Daily Totals'!D:D","'Daily Totals'!E:E","'Daily Totals'!F:F","'Daily Totals'!G:G","'Daily Totals'!I:I","'Daily Totals'!J:J","'Daily Totals'!L:L","'Daily Totals'!M:M","'Daily Totals'!N:N","Other fluids (ml)","Fluids (ml)","Carbohydrates (g)"])assert.equal(health.includes(excluded),false);
 assert.ok(health.includes('Nutrition update time unavailable'));
 assert.ok(health.includes('Promise.allSettled'));
-assert.ok(health.includes('Running refreshed; nutrition unavailable'));
-assert.ok(health.includes('Nutrition source unavailable. Check the Sheet setting in Settings.'));
+assert.ok(health.includes("Nutrition source unavailable ('+model.nutritionError+'). Check the Sheet setting in Settings."));
+assert.ok(health.includes("'Running refreshed; nutrition error: '+model.nutritionError+'.':'Records refreshed.'"));
 assert.ok(!/method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)/i.test(health));
 assert.ok(/Date\.now\(\)>=expires/.test(health));
 assert.ok(health.includes('Duplicate daily nutrition totals'));
