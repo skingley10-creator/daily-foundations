@@ -10,6 +10,7 @@ let selectedReportDate=dayKey();
 const numberValue=v=>v==null||String(v).trim()===''?null:Number.isFinite(Number(v))?Number(v):null;
 const parseDate=s=>{let m=String(s||'').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return new Date(+m[1],+m[2]-1,+m[3],12);m=String(s||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?new Date(+m[3],+m[2]-1,+m[1],12):null};
 state.trainingStart=state.trainingStart||dayKey();
+state.eveningScoreStart=state.eveningScoreStart||dayKey();
 saveAll();
 const escape=s=>esc(s);
 const supplementMeta={
@@ -72,11 +73,15 @@ function calcScore(dateStr){
     if(state.habits.includes(key))add(key,icon,points,saved?(checks[key]?1:0):null,'mint');
   }
   add('Hydration','💧',10,ratioFraction(water,3000),'blue');
+  if(dateStr>=state.eveningScoreStart){
+    add('Moisturising','🧴',5,saved?(saved.evening?.moisturising?1:0):null,'mint');
+    add('Brushing teeth','🪥',5,saved?(saved.evening?.teeth?1:0):null,'mint');
+  }
   return {date:dateStr,score:possible?Math.round(earned/possible*100):null,earned,possible,provisional:missing.length>0,missing,restDay:rest,rows};
 }
 function scoreCard(dateStr){
   const q=calcScore(dateStr),val=q.score==null?'—':q.score;
-  return `<section class="score-card"><div class="score-head"><div><span class="section-kicker">DAILY FOUNDATIONS SCORE</span><h2>${q.provisional?'Provisional score':'Daily score'}</h2><small>${q.restDay?'Scheduled rest day':'Available points normalised to 100'}</small></div><div class="score-wheel" style="--score:${q.score||0}"><b>${val}</b><small>/100</small></div></div><details class="score-breakdown"><summary>Score breakdown</summary>${q.rows.map(r=>category(r.name,r.icon,r.earned??0,r.points,r.colour,r.missing)).join('')}<p class="formula-note">Stretching earns 20 points, swings and the five-minute workout earn 10 each, supplements earn up to 15 and water earns up to 10. Scores are normalised to 100.</p></details></section>`;
+  return `<section class="score-card"><div class="score-head"><div><h2>Daily score</h2><small>${q.provisional?'Provisional score':q.restDay?'Scheduled rest day':'Points normalised to 100'}</small></div><div class="score-wheel" style="--score:${q.score||0}"><b>${val}</b><small>/100</small></div></div><details class="score-breakdown"><summary>Score breakdown</summary>${q.rows.map(r=>category(r.name,r.icon,r.earned??0,r.points,r.colour,r.missing)).join('')}<p class="formula-note">Stretching earns 20 points, swings and the five-minute workout earn 10 each, supplements earn up to 15, water up to 10, and moisturising and brushing teeth earn 5 each. Scores are normalised to 100. Evening points apply from the day this update is first opened.</p></details></section>`;
 }
 function trainingTiles(){
   const training=day().training||{};
@@ -106,9 +111,8 @@ window.toggleEvening=key=>{
 function dailyEssentials(){const d=day(),checks=d.checks||{},n=state.habits.filter(x=>checks[x]).length,total=state.habits.length;const tiles=state.habits.map((key,i)=>{const m=supplementMeta[key]||{icon:'✓',qty:'Daily habit',score:0},done=!!checks[key];return `<button class="essential-tile ${done?'taken':''}" aria-pressed="${done}" onclick="check(${i},${!done})"><span class="tile-icon">${m.icon}</span><span class="tile-copy"><b>${escape(key)}</b><small>${escape(m.qty)}</small><em>${done?'Taken':'Mark as taken'}</em></span><span class="tile-check">${done?'✓':'+'}</span></button>`}).join('');return `<section class="essentials-section"><div class="row-between"><div><span class="section-kicker">DAILY ESSENTIALS</span><h2>Supplements & habits</h2></div><b>${n}/${total}</b></div><div class="tile-grid">${tiles}</div><div class="score-track mint"><i style="width:${total?n/total*100:0}%"></i></div></section>`}
 function routineCard(title,kind,icon,detail,points,onclick,completed){return `<section class="routine-card enhanced"><div class="routine-art">${icon}</div><div class="routine-copy"><span class="section-kicker">${kind}</span><h2>${title}</h2><p>${detail}</p><small>${points} score points${completed?' · Completed':''}</small></div><button class="play-circle" onclick="${onclick}" aria-label="Start ${title}">▶</button></section>`}
 function mainToday(){
-  const d=day(),training=d.training||{},n=state.habits.filter(k=>d.checks?.[k]).length+Number(!!d.stretch)+Number(!!training.swings)+Number(!!training.kettlebell)+Number(!!d.evening?.moisturising)+Number(!!d.evening?.teeth);
-  const max=state.habits.length+5,pct=max?Math.round(n/max*100):0,now=parseDate(dayKey())||new Date();
-  main.innerHTML=`<section class="hero-date"><div><p>${now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p><small>Your daily foundations</small></div><div class="ring" style="--pct:${pct}"><b>${pct}%</b></div></section>${scoreCard(dayKey())}${dailyEssentials()}${routineCard('Stretching','10 min 40 sec','🧘','Daily mobility routine',20,'startStretch()',d.stretch)}${trainingTiles()}${eveningRoutine()}${waterCard()}<div id="health-panel"></div>`;
+  const now=parseDate(dayKey())||new Date();
+  main.innerHTML=`<section class="hero-date"><div><p>${now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p></div></section>${scoreCard(dayKey())}${dailyEssentials()}${routineCard('Stretching','10 min 40 sec','🧘','Daily mobility routine',20,'startStretch()',d.stretch)}${trainingTiles()}${eveningRoutine()}${waterCard()}<div id="health-panel"></div>`;
 }
 function historyDates(){
   const keys=new Set(Object.keys(state.days||{}));
