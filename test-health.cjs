@@ -23,7 +23,7 @@ assert.equal(model.best,1770);
 assert.equal(model.todayRuns.length,2);
 assert.throws(()=>context.window.dfHealth.parse([runs[0],runs[1],runs[1]],'2026-01-01'),/Duplicate/);
 assert.ok(stage.includes('health.js?v=daily-training-1'));
-assert.ok(stage.includes('enhancements.js?v=daily-training-1'));
+assert.ok(stage.includes('enhancements.js?v=evening-routine-1'));
 assert.ok(health.includes('https://www.googleapis.com/auth/spreadsheets.readonly'));
 assert.ok(health.includes("'Daily Foundations – Running Database'!A:P"));
 assert.ok(!health.includes("'Daily Totals'"));
