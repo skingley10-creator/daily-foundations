@@ -187,9 +187,9 @@ const oldStartStretch=window.startStretch;window.startStretch=function(){
   oldStartStretch();
   timer.skipped=new Set();
   const skip=document.createElement('button');skip.type='button';skip.textContent='Skip stretch';
-  skip.onclick=skipStretch;document.querySelector('#toggle').after(skip);
+  skip.className='stretch-skip';skip.onclick=skipStretch;
   const move=document.querySelector('#move');if(!move)return;
-  const panel=document.createElement('div');panel.id='active-stretch-art';panel.className='active-stretch-art';move.after(panel);
+  const panel=document.createElement('div');panel.id='active-stretch-art';panel.className='active-stretch-art';move.after(panel);panel.after(skip);
   updateStretchArt();
   const guide=document.createElement('details');guide.className='timer-instructions';
   guide.innerHTML=`<summary>All stretch instructions</summary>${stretch.map(e=>`<div class="timer-exercise">${demoSvg(e[0])}<div><b>${escape(e[0])}</b><p>${instructionsFor(e[0])}</p></div></div>`).join('')}`;

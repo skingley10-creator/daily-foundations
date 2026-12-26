@@ -22,3 +22,6 @@
 @media(max-width:400px){.rolling-chart{gap:5px}.rolling-track{height:105px}.timer-exercise .stretch-illustration{max-width:105px}}
 
 .routine-stretch-thumb{display:block;width:100%;height:auto;border-radius:12px}
+
+.stretch-skip{display:block;width:100%;min-height:48px;margin:10px 0 16px;border:2px solid var(--accent);border-radius:14px;background:#19382a;color:#a6f4ca;font-size:1rem;font-weight:700;cursor:pointer}
+.stretch-skip:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
