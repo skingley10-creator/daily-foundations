@@ -66,7 +66,7 @@ function calcScore(dateStr){
     possible+=points;const p=points*Math.max(0,Math.min(1,fraction));earned+=p;
     rows.push({name,icon,points,earned:p,colour});
   }
-  add('Stretching','🧘',20,saved?(saved.stretch?1:0):null,'mint');
+  add('Stretching','🧘',20,saved?(saved.stretch?1:Math.max(0,Math.min(1,Number(saved.stretchFraction)||0))):null,'mint');
   const legacy=dateStr<state.trainingStart;
   const rest=legacy&&(state.scoreConfig.restDays||[]).includes(weekdays[(parseDate(dateStr)||new Date()).getDay()]);
   if(legacy){
@@ -87,7 +87,7 @@ function calcScore(dateStr){
 }
 function scoreCard(dateStr){
   const q=calcScore(dateStr),val=q.score==null?'—':q.score;
-  return `<section class="score-card"><div class="score-head"><div><h2>Daily score</h2><small>${q.provisional?'Provisional score':q.restDay?'Scheduled rest day':'Points normalised to 100'}</small></div><div class="score-wheel" style="--score:${q.score||0}"><b>${val}</b><small>/100</small></div></div><details class="score-breakdown"><summary>Score breakdown</summary>${q.rows.map(r=>category(r.name,r.icon,r.earned??0,r.points,r.colour,r.missing)).join('')}<p class="formula-note">Stretching earns 20 points, swings and the five-minute workout earn 10 each, supplements earn up to 15, water up to 10, and moisturising and brushing teeth earn 5 each. Scores are normalised to 100. Evening points apply from the day this update is first opened.</p></details></section>`;
+  return `<section class="score-card"><div class="score-head"><div><h2>Daily score</h2><small>${q.provisional?'Provisional score':q.restDay?'Scheduled rest day':'Points normalised to 100'}</small></div><div class="score-wheel" style="--score:${q.score||0}"><b>${val}</b><small>/100</small></div></div><details class="score-breakdown"><summary>Score breakdown</summary>${q.rows.map(r=>category(r.name,r.icon,r.earned??0,r.points,r.colour,r.missing)).join('')}<p class="formula-note">Stretching earns up to 20 points in proportion to completed stretches, swings and the five-minute workout earn 10 each, supplements earn up to 15, water up to 10, and moisturising and brushing teeth earn 5 each. Scores are normalised to 100. Evening points apply from the day this update is first opened.</p></details></section>`;
 }
 function trainingTiles(){
   const training=day().training||{};
@@ -118,7 +118,8 @@ function dailyEssentials(){const d=day(),checks=d.checks||{},n=state.habits.filt
 function routineCard(title,kind,icon,detail,points,onclick,completed){return `<section class="routine-card enhanced"><div class="routine-art">${title==='Stretching'?'<img class="routine-stretch-thumb" src="assets/stretches/couch.webp" alt="Couch stretch illustration">':window.dfArt(title)}</div><div class="routine-copy"><span class="section-kicker">${kind}</span><h2>${title}</h2><p>${detail}</p><small>${points} score points${completed?' · Completed':''}</small></div><button class="play-circle" onclick="${onclick}" aria-label="Start ${title}">▶</button></section>`}
 function mainToday(){
   const d=day(),now=parseDate(dayKey())||new Date();
-  main.innerHTML=`<section class="hero-date"><div><p>${now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p></div></section>${scoreCard(dayKey())}${dailyEssentials()}${routineCard('Stretching','10 min 40 sec','🧘','Daily mobility routine',20,'startStretch()',d.stretch)}${trainingTiles()}${eveningRoutine()}${waterCard()}`;
+  const notice=window.lastStretchSummary;window.lastStretchSummary='';
+  main.innerHTML=`${notice?'<section role="status">'+escape(notice)+'</section>':''}<section class="hero-date"><div><p>${now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p></div></section>${scoreCard(dayKey())}${dailyEssentials()}${routineCard('Stretching','10 min 40 sec','🧘',d.stretchFraction>0&&!d.stretch?'Partial session saved':'Daily mobility routine',20,'startStretch()',d.stretch)}${trainingTiles()}${eveningRoutine()}${waterCard()}`;
 }
 function historyDates(){
   const keys=new Set(Object.keys(state.days||{}));
@@ -141,7 +142,7 @@ function periodHydration(start,end){const dates=new Set((state.waterEntries||[])
 function rollingWeeksCard(){
   const today=parseDate(dayKey()),keys=historyDates().filter(k=>{
     const d=state.days[k];
-    return !!(d?.stretch||Object.values(d?.checks||{}).some(Boolean)||Object.values(d?.training||{}).some(Boolean)||Object.values(d?.evening||{}).some(Boolean)||state.logs.some(x=>x.date===k)||state.waterEntries.some(x=>x.date===k));
+    return !!(d?.stretch||d?.stretchFraction>0||Object.values(d?.checks||{}).some(Boolean)||Object.values(d?.training||{}).some(Boolean)||Object.values(d?.evening||{}).some(Boolean)||state.logs.some(x=>x.date===k)||state.waterEntries.some(x=>x.date===k));
   }),weeks=[];
   for(let i=3;i>=0;i--){
     const end=new Date(today);end.setDate(today.getDate()-7*i);
@@ -151,7 +152,7 @@ function rollingWeeksCard(){
     const average=scores.length?Math.round(scores.reduce((a,q)=>a+q.score,0)/scores.length):null;
     const records=dates.map(k=>state.days[k]).filter(Boolean);
     const count=fn=>records.filter(fn).length;
-    weeks.push({start,end,average,days:dates.length,stretch:count(d=>d.stretch),swings:count(d=>d.training?.swings),workout:count(d=>d.training?.kettlebell),evening:count(d=>d.evening?.moisturising&&d.evening?.teeth),water:dates.reduce((a,k)=>a+waterFor(k),0)});
+    weeks.push({start,end,average,days:dates.length,stretch:count(d=>d.stretch||d.stretchFraction>0),swings:count(d=>d.training?.swings),workout:count(d=>d.training?.kettlebell),evening:count(d=>d.evening?.moisturising&&d.evening?.teeth),water:dates.reduce((a,k)=>a+waterFor(k),0)});
   }
   const label=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
   return `<section class="report-card rolling-report"><span class="section-kicker">LAST FOUR ROLLING WEEKS</span><h2>Score progression</h2><p class="muted">Four consecutive 7-day periods ending today. Averages use days with logged activity only.</p>
@@ -184,6 +185,9 @@ window.guide=(name,detail)=>`<details class="exercise"><summary><span class="exe
 const oldStartWorkout=window.startWorkout;window.startWorkout=function(i){oldStartWorkout(i);appendTimerDemos(workouts[i].map(e=>e[0]))};
 const oldStartStretch=window.startStretch;window.startStretch=function(){
   oldStartStretch();
+  timer.skipped=new Set();
+  const skip=document.createElement('button');skip.type='button';skip.textContent='Skip stretch';
+  skip.onclick=skipStretch;document.querySelector('#toggle').after(skip);
   const move=document.querySelector('#move');if(!move)return;
   const panel=document.createElement('div');panel.id='active-stretch-art';panel.className='active-stretch-art';move.after(panel);
   updateStretchArt();
@@ -191,6 +195,33 @@ const oldStartStretch=window.startStretch;window.startStretch=function(){
   guide.innerHTML=`<summary>All stretch instructions</summary>${stretch.map(e=>`<div class="timer-exercise">${demoSvg(e[0])}<div><b>${escape(e[0])}</b><p>${instructionsFor(e[0])}</p></div></div>`).join('')}`;
   document.querySelector('#main').append(guide);
 };
+function finishStretch(t){
+  const skipped=t.skipped?.size||0,completed=stretch.length-skipped;
+  if(completed>0){
+    const d=day(),prior=d.stretch?1:Number(d.stretchFraction)||0;
+    d.stretchFraction=Math.max(prior,completed/stretch.length);
+    d.stretch=d.stretchFraction>=1;saveAll();
+  }
+  if(skipped)window.lastStretchSummary=completed
+    ? `Stretching saved · ${completed} of ${stretch.length} stretches completed, ${skipped} skipped.`
+    : 'All stretches skipped. No stretching credit was recorded.';
+  window.show('Today');
+}
+function skipStretch(){
+  const t=timer;if(!t||t.w!==null)return;
+  t.skipped=t.skipped||new Set();
+  t.skipped.add(Math.floor(t.i/2));
+  const next=(Math.floor(t.i/2)+1)*2;
+  if(next>=t.steps.length){
+    clearInterval(t.id);timer=null;releaseAwake();
+    if('speechSynthesis' in window)speechSynthesis.cancel();
+    finishStretch(t);return;
+  }
+  t.i=next;t.left=t.steps[next][1];
+  if(t.running){t.end=Date.now()+t.left*1000;speak(t.steps[next][0])}
+  draw();
+}
+window.finishStretch=finishStretch;
 function updateStretchArt(){
   const panel=document.querySelector('#active-stretch-art');if(!panel||!timer||timer.w!==null)return;
   const name=timer.steps[timer.i][0].replace(/^Get ready: /,'');

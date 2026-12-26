@@ -8,6 +8,9 @@ function mergeRecords(live,staging){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!source||typeof source!=='object')continue;
     if(!result.days[date]){result.days[date]=JSON.parse(JSON.stringify(source));continue}
     const target=result.days[date];target.stretch=!!(target.stretch||source.stretch);
+    if(source.stretchFraction!=null||target.stretchFraction!=null){
+      target.stretchFraction=Math.max(target.stretch?1:0,Number(target.stretchFraction)||0,Number(source.stretchFraction)||0);
+    }
     for(const group of ['checks','training','evening']){
       if(!source[group])continue;
       target[group]=target[group]||{};
