@@ -20,3 +20,5 @@
 .rolling-stats>div{display:flex;justify-content:space-between;font-size:.9rem;color:var(--muted)}
 .rolling-stats b{color:#f1f5f2}
 @media(max-width:400px){.rolling-chart{gap:5px}.rolling-track{height:105px}.timer-exercise .stretch-illustration{max-width:105px}}
+
+.routine-stretch-thumb{display:block;width:100%;height:auto;border-radius:12px}
