@@ -68,7 +68,7 @@ const movementSource=fs.readFileSync(path.join(__dirname,'enhancements.js'),'utf
 const movementDay={training:{swings:true}},movementContext={day:()=>movementDay,saveAll:()=>{},window:{dfArt:()=>'',show:()=>{}}};
 vm.createContext(movementContext);
 vm.runInContext('const trainingItems='+movementSource,movementContext);
-for(const key of ['tRaises','birdDogs','towelPasses']){
+for(const key of ['tRaises','birdDogs','towelPasses','legsWall']){
   vm.runInContext("window.toggleTraining('"+key+"')",movementContext);
   assert.equal(movementDay.training[key],true);
   vm.runInContext("window.toggleTraining('"+key+"')",movementContext);
