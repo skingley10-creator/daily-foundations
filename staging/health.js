@@ -101,7 +101,9 @@ function render(){
     return;
   }
   const runCard=el('section',null,p);runCard.className='card';
-  el('div','TODAY’S RUN',runCard).className='section-kicker';el('h2','Running',runCard);
+  const runHead=el('div',null,runCard);runHead.className='run-heading';
+  const runArt=el('span',null,runHead);runArt.className='run-art';runArt.innerHTML=window.dfArt('running');
+  const runTitle=el('div',null,runHead);el('div','TODAY’S RUN',runTitle).className='section-kicker';el('h2','Running',runTitle);
   if(!token||!model)el('p',status,runCard);
   else if(!model.todayRuns.length)el('p','No activity recorded today.',runCard);
   else for(const r of model.todayRuns){
