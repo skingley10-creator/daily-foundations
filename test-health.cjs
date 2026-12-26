@@ -64,3 +64,15 @@ const productionScoreSource=fs.readFileSync(path.join(__dirname,'enhancements.js
 vm.runInContext('function calcScore('+productionScoreSource+";this.result=calcScore('2026-12-24')",scoreContext);
 assert.equal(scoreContext.result.rows.find(r=>r.name==='Stretching').earned,17.5);
 console.log('Stretch skip and partial-score checks passed');
+const movementSource=fs.readFileSync(path.join(__dirname,'enhancements.js'),'utf8').split('const trainingItems=')[1].split('function eveningRoutine(')[0];
+const movementDay={training:{swings:true}},movementContext={day:()=>movementDay,saveAll:()=>{},window:{dfArt:()=>'',show:()=>{}}};
+vm.createContext(movementContext);
+vm.runInContext('const trainingItems='+movementSource,movementContext);
+for(const key of ['tRaises','birdDogs','towelPasses']){
+  vm.runInContext("window.toggleTraining('"+key+"')",movementContext);
+  assert.equal(movementDay.training[key],true);
+  vm.runInContext("window.toggleTraining('"+key+"')",movementContext);
+  assert.equal(movementDay.training[key],false);
+}
+assert.equal(movementDay.training.swings,true);
+console.log('Daily movement check-in checks passed');
