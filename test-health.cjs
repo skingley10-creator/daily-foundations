@@ -76,3 +76,21 @@ for(const key of ['tRaises','birdDogs','towelPasses','legsWall']){
 }
 assert.equal(movementDay.training.swings,true);
 console.log('Daily movement check-in checks passed');
+scoreState.scoreV2Start='2026-12-24';
+const scoringDay=scoreState.days['2026-12-24'];
+scoringDay.stretch=true;
+scoringDay.training={swings:true,kettlebell:true,tRaises:true,birdDogs:true,towelPasses:true,legsWall:true};
+scoreState.waterEntries=[{date:'2026-12-24',ml:2999}];
+const scoreRun=()=>{vm.runInContext('function calcScore('+productionScoreSource+";this.result=calcScore('2026-12-24')",scoreContext);return scoreContext.result};
+let q=scoreRun();
+assert.equal(q.possible,80);
+assert.equal(q.earned,70);
+assert.equal(q.rows.find(r=>r.name==='Hydration').earned,0);
+assert.equal(q.rows.find(r=>r.name==='Strength & mobility').earned,20);
+scoreState.waterEntries[0].ml=3000;
+assert.equal(scoreRun().earned,80);
+scoringDay.training={swings:true,kettlebell:true,tRaises:true};
+assert.equal(scoreRun().earned,75);
+scoreState.scoreV2Start='2026-12-25';
+assert.equal(scoreRun().version,undefined);
+console.log('New score weights, activity cap, hydration threshold and historical rules passed');
