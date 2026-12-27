@@ -116,14 +116,14 @@ new vm.Script(fs.readFileSync(path.join(__dirname,'app-update.js'),'utf8'));
     skipWaiting:async()=>events.push('skipWaiting'),
     clients:{claim:async()=>events.push('claim')}
   };
-  const caches={open:async()=>cache,keys:async()=>['df-release-9','df-release-10','other-app'],delete:async key=>events.push('delete:'+key)};
+  const caches={open:async()=>cache,keys:async()=>['df-release-9','df-release-10','df-release-11','other-app'],delete:async key=>events.push('delete:'+key)};
   const ctx={self:worker,caches,URL};vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8'),ctx);
   let task;handlers.install({waitUntil:p=>task=p});await task;
   assert.deepEqual(events,['cached','skipWaiting']);
   handlers.activate({waitUntil:p=>task=p});await task;
-  assert.deepEqual(events,['cached','skipWaiting','claim','delete:df-release-9']);
+  assert.deepEqual(events,['cached','skipWaiting','claim','delete:df-release-9','delete:df-release-10']);
   let release;handlers.message({data:{type:'DF_GET_RELEASE'},ports:[{postMessage:x=>release=x.release}]});
-  assert.equal(release,10);
+  assert.equal(release,11);
   console.log('Installed app update lifecycle checks passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,5 +1,5 @@
-const RELEASE=10,CACHE='df-release-'+RELEASE;
-const ASSETS=['./','./index.html','./manifest.json','./icon.svg','./artwork.js?v=release-7','./enhancements.js?v=release-9','./migration.js?v=release-3','./app-update.js?v=release-10','./stretch-progress.css?v=3',...['couch','bridge','pigeon','lunge','squat'].map(x=>'./assets/stretches/'+x+'.webp')];
+const RELEASE=11,CACHE='df-release-'+RELEASE;
+const ASSETS=['./','./index.html','./manifest.json','./icon.svg','./artwork.js?v=release-7','./enhancements.js?v=release-9','./migration.js?v=release-3','./app-update.js?v=release-11','./stretch-progress.css?v=3','./reminders.js?v=release-11',...['couch','bridge','pigeon','lunge','squat'].map(x=>'./assets/stretches/'+x+'.webp')];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   await cache.addAll(ASSETS);
@@ -25,4 +25,23 @@ self.addEventListener('fetch',e=>{
   if(ASSETS.some(p=>new URL(p,self.registration.scope).href===url.href)){
     e.respondWith((async()=>{const cache=await caches.open(CACHE);return (await cache.match(e.request))||fetch(e.request)})());
   }
+});
+
+self.addEventListener('push',e=>{
+  e.waitUntil(self.registration.showNotification('Daily Foundations',{
+    body:'Time to fill in what you’ve done today.',
+    icon:new URL('icon.svg',self.registration.scope).href,
+    tag:'daily-foundations-check-in',
+    data:{url:self.registration.scope}
+  }));
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  e.waitUntil((async()=>{
+    const scope=self.registration.scope;
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const app=windows.find(c=>c.url.startsWith(scope));
+    if(app){await app.focus();return}
+    await self.clients.openWindow(scope);
+  })());
 });
