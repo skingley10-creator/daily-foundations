@@ -6,7 +6,7 @@ const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace
 const unb64 = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c=>c.charCodeAt(0));
 const hash = async s => b64(await crypto.subtle.digest('SHA-256',enc.encode(s)));
 const equal = (a,b) => {let n=a.length^b.length;for(let i=0;i<Math.max(a.length,b.length);i++)n|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return n===0};
-const reply = (body,status=200) => new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':APP_ORIGIN,'Vary':'Origin','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'POST, DELETE, OPTIONS'}});
+const reply = (body,status=200) => new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':APP_ORIGIN,'Vary':'Origin','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'POST, PUT, DELETE, OPTIONS'}});
 const bearer = req => (req.headers.get('Authorization')||'').replace(/^Bearer /,'');
 const paired = (req,env) => typeof env.PAIRING_CODE==='string' && env.PAIRING_CODE.length>=24 && equal(bearer(req),env.PAIRING_CODE);
 const validToken = s => typeof s==='string' && /^[A-Za-z0-9_-]{43}$/.test(s);
@@ -56,6 +56,16 @@ async function handler(req,env){
     if(!validToken(body.token)||!validEndpoint(body.endpoint))return reply({error:'Invalid subscription'},400);
     const id=await hash(body.token);
     await env.PUSH_KV.put('sub:'+id,JSON.stringify({endpoint:body.endpoint}));
+    return reply({ok:true});
+  }
+  if(path==='/subscriptions'&&req.method==='PUT'){
+    const token=bearer(req);
+    if(!validToken(token))return reply({error:'Invalid device token'},401);
+    const key='sub:'+await hash(token);
+    if(!await env.PUSH_KV.get(key))return reply({error:'Subscription not found'},404);
+    let body;try{body=await req.json()}catch{return reply({error:'Invalid request'},400)}
+    if(!validEndpoint(body.endpoint))return reply({error:'Invalid subscription'},400);
+    await env.PUSH_KV.put(key,JSON.stringify({endpoint:body.endpoint}));
     return reply({ok:true});
   }
   if((path==='/subscriptions'&&req.method==='DELETE')||(path==='/test'&&req.method==='POST')){
