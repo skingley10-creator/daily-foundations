@@ -1,10 +1,28 @@
-const CACHE='df-release-9';
-const ASSETS=['./','./index.html','./manifest.json','./icon.svg','./artwork.js?v=release-7','./enhancements.js?v=release-9','./migration.js?v=release-3','./stretch-progress.css?v=3',...['couch','bridge','pigeon','lunge','squat'].map(x=>'./assets/stretches/'+x+'.webp')];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('df-')&&k!==CACHE).map(k=>caches.delete(k))))));
+const RELEASE=10,CACHE='df-release-'+RELEASE;
+const ASSETS=['./','./index.html','./manifest.json','./icon.svg','./artwork.js?v=release-7','./enhancements.js?v=release-9','./migration.js?v=release-3','./app-update.js?v=release-10','./stretch-progress.css?v=3',...['couch','bridge','pigeon','lunge','squat'].map(x=>'./assets/stretches/'+x+'.webp')];
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+  const cache=await caches.open(CACHE);
+  await cache.addAll(ASSETS);
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  await self.clients.claim();
+  const keys=await caches.keys();
+  await Promise.all(keys.filter(k=>k.startsWith('df-release-')&&k!==CACHE).map(k=>caches.delete(k)));
+})()));
+self.addEventListener('message',e=>{
+  if(e.data?.type==='DF_GET_RELEASE')e.ports[0]?.postMessage({release:RELEASE});
+});
 self.addEventListener('fetch',e=>{
   const url=new URL(e.request.url);
   if(e.request.method!=='GET'||url.origin!==self.location.origin||url.pathname.includes('/staging/'))return;
-  if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.match('./index.html')));return}
-  if(ASSETS.some(p=>new URL(p,self.registration.scope).href===url.href))e.respondWith(caches.match(e.request).then(cached=>cached||fetch(e.request)));
+  if(e.request.mode==='navigate'){
+    e.respondWith((async()=>{
+      try{return await fetch(e.request,{cache:'no-store'})}
+      catch{return (await caches.open(CACHE)).match('./index.html')}
+    })());return;
+  }
+  if(ASSETS.some(p=>new URL(p,self.registration.scope).href===url.href)){
+    e.respondWith((async()=>{const cache=await caches.open(CACHE);return (await cache.match(e.request))||fetch(e.request)})());
+  }
 });

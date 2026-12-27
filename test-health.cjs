@@ -108,3 +108,22 @@ for(const [instant,expected] of [
   ['2027-01-01T03:00:00Z','2026-12-31']
 ])assert.equal(boundaryContext.foundationDayKey(new Date(instant)),expected);
 console.log('6 am day boundary, DST and year rollover checks passed');
+new vm.Script(fs.readFileSync(path.join(__dirname,'app-update.js'),'utf8'));
+(async()=>{
+  const handlers={},events=[],cache={addAll:async()=>events.push('cached')};
+  const worker={
+    addEventListener:(name,fn)=>handlers[name]=fn,
+    skipWaiting:async()=>events.push('skipWaiting'),
+    clients:{claim:async()=>events.push('claim')}
+  };
+  const caches={open:async()=>cache,keys:async()=>['df-release-9','df-release-10','other-app'],delete:async key=>events.push('delete:'+key)};
+  const ctx={self:worker,caches,URL};vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'sw.js'),'utf8'),ctx);
+  let task;handlers.install({waitUntil:p=>task=p});await task;
+  assert.deepEqual(events,['cached','skipWaiting']);
+  handlers.activate({waitUntil:p=>task=p});await task;
+  assert.deepEqual(events,['cached','skipWaiting','claim','delete:df-release-9']);
+  let release;handlers.message({data:{type:'DF_GET_RELEASE'},ports:[{postMessage:x=>release=x.release}]});
+  assert.equal(release,10);
+  console.log('Installed app update lifecycle checks passed');
+})().catch(e=>{console.error(e);process.exitCode=1});
