@@ -1,5 +1,5 @@
-const CACHE='df-release-8';
-const ASSETS=['./','./index.html','./manifest.json','./icon.svg','./artwork.js?v=release-7','./enhancements.js?v=release-8','./migration.js?v=release-3','./stretch-progress.css?v=3',...['couch','bridge','pigeon','lunge','squat'].map(x=>'./assets/stretches/'+x+'.webp')];
+const CACHE='df-release-9';
+const ASSETS=['./','./index.html','./manifest.json','./icon.svg','./artwork.js?v=release-7','./enhancements.js?v=release-9','./migration.js?v=release-3','./stretch-progress.css?v=3',...['couch','bridge','pigeon','lunge','squat'].map(x=>'./assets/stretches/'+x+'.webp')];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('df-')&&k!==CACHE).map(k=>caches.delete(k))))));
 self.addEventListener('fetch',e=>{

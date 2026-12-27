@@ -94,3 +94,17 @@ assert.equal(scoreRun().earned,75);
 scoreState.scoreV2Start='2026-12-25';
 assert.equal(scoreRun().version,undefined);
 console.log('New score weights, activity cap, hydration threshold and historical rules passed');
+const dayBoundarySource=production.slice(production.indexOf('function foundationDayKey('),production.indexOf('let state;'));
+const boundaryContext={Intl,Date};vm.createContext(boundaryContext);vm.runInContext(dayBoundarySource,boundaryContext);
+for(const [instant,expected] of [
+  ['2026-12-27T00:15:00Z','2026-12-26'],
+  ['2026-12-27T05:59:59Z','2026-12-26'],
+  ['2026-12-27T06:00:00Z','2026-12-27'],
+  ['2026-03-29T01:30:00Z','2026-03-28'],
+  ['2026-03-29T04:59:59Z','2026-03-28'],
+  ['2026-03-29T05:00:00Z','2026-03-29'],
+  ['2026-10-25T05:59:59Z','2026-10-24'],
+  ['2026-10-25T06:00:00Z','2026-10-25'],
+  ['2027-01-01T03:00:00Z','2026-12-31']
+])assert.equal(boundaryContext.foundationDayKey(new Date(instant)),expected);
+console.log('6 am day boundary, DST and year rollover checks passed');

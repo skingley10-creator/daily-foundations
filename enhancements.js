@@ -5,13 +5,20 @@ const weekdays=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Sat
 state.scoreConfig=state.scoreConfig||{restDays:['Saturday','Sunday']};
 state.waterEntries=Array.isArray(state.waterEntries)?state.waterEntries:[];
 const saveAll=()=>{save();};
-const dayKey=(d=new Date())=>{if(typeof d==='string')d=parseDate(d)||new Date(d);const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).reduce((o,x)=>(o[x.type]=x.value,o),{});return `${parts.year}-${parts.month}-${parts.day}`};
+const dayKey=(d)=>{if(d===undefined)return foundationDayKey();if(typeof d==='string')d=parseDate(d)||new Date(d);const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).reduce((o,x)=>(o[x.type]=x.value,o),{});return `${parts.year}-${parts.month}-${parts.day}`};
 let selectedReportDate=dayKey();
 const numberValue=v=>v==null||String(v).trim()===''?null:Number.isFinite(Number(v))?Number(v):null;
 const parseDate=s=>{let m=String(s||'').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return new Date(+m[1],+m[2]-1,+m[3],12);m=String(s||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?new Date(+m[3],+m[2]-1,+m[1],12):null};
 state.trainingStart=state.trainingStart||dayKey();
 state.eveningScoreStart=state.eveningScoreStart||dayKey();
 state.scoreV2Start=state.scoreV2Start||dayKey();
+if(!state.dayBoundaryV1){
+  const civil=dayKey(new Date()),active=dayKey();
+  for(const key of ['trainingStart','eveningScoreStart','scoreV2Start']){
+    if(state[key]===civil&&active!==civil)state[key]=active;
+  }
+  state.dayBoundaryV1=true;
+}
 saveAll();
 const escape=s=>esc(s);
 const supplementMeta={
@@ -269,6 +276,15 @@ const oldDraw=window.draw;window.draw=function(){oldDraw();updateStretchArt()};
 function appendTimerDemos(names){const main=document.querySelector('#main');const panel=document.createElement('section');panel.className='timer-instructions';panel.innerHTML=`<h2>Movement guide</h2>${names.map(n=>`<div class="timer-exercise">${demoSvg(n)}<div><b>${escape(n)}</b><p>${instructionsFor(n)}</p></div></div>`).join('')}`;main.append(panel)}
 const oldRecord=window.record;window.record=function(i){const before=state.logs.length;oldRecord(i);if(state.logs.length>before){const log=state.logs[state.logs.length-1];log.config=workouts[i].map(e=>e.slice());saveAll();window.show('Progress')}};
 const oldShow=window.show;window.show=function(v){oldShow(v);if(v==='Progress'&&document.querySelector('#period-report'))window.renderProgress()};
+let activeDay=dayKey();
+function checkDayRollover(){
+  const next=dayKey();if(next===activeDay)return;
+  if(selectedReportDate===activeDay)selectedReportDate=next;
+  activeDay=next;
+  if(!timer&&document.querySelector('#heading')?.textContent==='Today')window.show('Today');
+}
+setInterval(checkDayRollover,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDayRollover()});
 window.dfScore={calculate:calcScore,ratioFraction};
 window.show('Today');
 })();
