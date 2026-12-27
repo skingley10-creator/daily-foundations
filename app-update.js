@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const APP_RELEASE=12;
+const APP_RELEASE=13;
 if(!('serviceWorker' in navigator)||location.protocol!=='https:')return;
 let registration=null,pending=false,reloading=false;
 const status=text=>{const el=document.querySelector('#app-update-status');if(el)el.textContent=text};
