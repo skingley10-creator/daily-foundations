@@ -14,7 +14,15 @@ async function api(path,method,token,body){
   try{response=await fetch(SENDER+path,{method,signal:controller.signal,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})})}
   catch{throw new Error('Could not reach the reminder service. Check your connection and try again.')}
   finally{clearTimeout(timeout)}
-  if(!response.ok){const e=new Error(response.status===401?'Code rejected. Use the PAIRING_CODE saved in Cloudflare.':response.status===404?'Device registration was not found. Try again shortly.':'The reminder service is unavailable. Please try again.');e.status=response.status;throw e}
+  if(!response.ok){
+    const detail=await response.json().catch(()=>null);
+    const configErrors=['Storage binding missing','Pairing secret missing','Pairing secret must contain at least 24 characters'];
+    const message=response.status===503&&configErrors.includes(detail?.error)?detail.error+'. Check the Cloudflare Worker settings.':
+      response.status===401?'Code rejected. Use the PAIRING_CODE saved in Cloudflare.':
+      response.status===404?'Device registration was not found. Try again shortly.':
+      'Reminder service error (HTTP '+response.status+'). Please try again.';
+    const e=new Error(message);e.status=response.status;throw e;
+  }
   return response.json();
 }
 function status(message,attention=false){

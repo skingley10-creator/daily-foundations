@@ -44,7 +44,9 @@ async function send(endpoint,keys){
 async function handler(req,env){
   if(req.headers.get('Origin')!==APP_ORIGIN)return reply({error:'Origin not allowed'},403);
   if(req.method==='OPTIONS')return reply({},200);
-  if(!env.PUSH_KV||!env.PAIRING_CODE||env.PAIRING_CODE.length<24)return reply({error:'Sender not configured'},503);
+  if(!env.PUSH_KV)return reply({error:'Storage binding missing'},503);
+  if(!env.PAIRING_CODE)return reply({error:'Pairing secret missing'},503);
+  if(env.PAIRING_CODE.length<24)return reply({error:'Pairing secret must contain at least 24 characters'},503);
   const path=new URL(req.url).pathname;
   if(path==='/pair'&&req.method==='POST'){
     if(!paired(req,env))return reply({error:'Invalid pairing code'},401);
