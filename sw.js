@@ -1,5 +1,5 @@
-const RELEASE=11,CACHE='df-release-'+RELEASE;
-const ASSETS=['./','./index.html','./manifest.json','./icon.svg','./artwork.js?v=release-7','./enhancements.js?v=release-9','./migration.js?v=release-3','./app-update.js?v=release-11','./stretch-progress.css?v=3','./reminders.js?v=release-11',...['couch','bridge','pigeon','lunge','squat'].map(x=>'./assets/stretches/'+x+'.webp')];
+const RELEASE=12,CACHE='df-release-'+RELEASE;
+const ASSETS=['./','./index.html','./manifest.json','./icon.svg','./artwork.js?v=release-7','./enhancements.js?v=release-9','./migration.js?v=release-3','./app-update.js?v=release-12','./stretch-progress.css?v=3','./reminders.js?v=release-12',...['couch','bridge','pigeon','lunge','squat'].map(x=>'./assets/stretches/'+x+'.webp')];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   await cache.addAll(ASSETS);
